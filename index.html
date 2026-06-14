@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YouTubeクイズ道場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yusei+Magic&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0a0c;
+    --bg2:#171115;
+    --bg3:#221219;
+    --red:#ff0033;
+    --red-soft:#ff6b86;
+    --red-deep:#c20026;
+    --gold:#ffce3a;
+    --gold-soft:#ffe08a;
+    --white:#f5f3f4;
+    --dim:#b3a9af;
+    --green:#3fcf86;
+    --shadow:rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Noto Sans JP',sans-serif;
+    background:radial-gradient(120% 80% at 50% -10%,#2a0a14 0%,var(--bg) 60%);
+    color:var(--white);
+    min-height:100dvh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  #bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.85;pointer-events:none;}
+  .wrap{
+    position:relative;z-index:1;
+    max-width:680px;margin:0 auto;
+    padding:clamp(12px,3.5vw,28px) clamp(12px,4vw,24px) 48px;
+    min-height:100dvh;
+  }
+  .screen{display:none;animation:fade .35s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ===== Header / Title ===== */
+  .crest{text-align:center;margin-bottom:clamp(14px,3vw,22px);}
+  .crest .seal{
+    display:inline-block;font-size:clamp(11px,2.8vw,13px);letter-spacing:.22em;
+    color:var(--red-soft);border:1px solid var(--red);border-radius:30px;
+    padding:5px 16px;margin-bottom:16px;background:rgba(255,0,51,.08);
+    box-shadow:0 0 14px rgba(255,0,51,.25);font-weight:700;
+  }
+  h1{
+    font-family:'Dela Gothic One',sans-serif;
+    font-size:clamp(30px,9.5vw,56px);font-weight:400;margin:0;line-height:1.1;letter-spacing:.005em;
+    color:var(--white);
+    text-shadow:0 0 22px rgba(255,0,51,.45),0 0 40px rgba(255,206,58,.12);
+  }
+  h1 .yt{color:var(--red);text-shadow:0 0 18px rgba(255,0,51,.7);}
+  h1 .dojo{color:var(--gold);text-shadow:0 0 18px rgba(255,206,58,.6);}
+  .subtitle{margin-top:14px;color:var(--dim);font-size:clamp(13px,3.4vw,16px);letter-spacing:.04em;line-height:1.6;}
+  .datenote{
+    display:inline-block;margin-top:12px;font-size:clamp(11px,3vw,13px);font-weight:700;
+    color:var(--gold-soft);background:rgba(255,206,58,.08);border:1px solid rgba(255,206,58,.3);
+    border-radius:30px;padding:6px 15px;letter-spacing:.03em;
+  }
+
+  .howto{
+    background:linear-gradient(160deg,var(--bg2),var(--bg3));
+    border:1px solid rgba(255,0,51,.28);border-radius:16px;
+    padding:clamp(14px,3.5vw,20px);margin:clamp(16px,4vw,26px) 0;
+    box-shadow:0 6px 22px var(--shadow);
+  }
+  .howto h3{margin:0 0 10px;color:var(--red-soft);font-size:clamp(15px,3.8vw,17px);font-weight:900;letter-spacing:.04em;}
+  .howto ul{margin:0;padding-left:1.2em;line-height:1.9;font-size:clamp(13px,3.4vw,15px);color:#ece6e9;}
+  .howto ul b{color:var(--gold-soft);}
+  .howto .tap-hint{
+    margin-top:14px;text-align:center;font-weight:700;color:var(--red-soft);
+    font-size:clamp(15px,4vw,18px);letter-spacing:.03em;font-family:'Yusei Magic',sans-serif;
+  }
+  .howto .tap-hint span{display:inline-block;animation:pulse 1.5s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.9;}50%{transform:scale(1.07);opacity:1;}}
+
+  .section-label{
+    text-align:center;color:var(--red-soft);font-size:clamp(13px,3.4vw,15px);
+    letter-spacing:.2em;margin:6px 0 14px;font-weight:700;
+  }
+  .section-label::before,.section-label::after{content:"—　";color:rgba(255,0,51,.5);}
+  .section-label::after{content:"　—";}
+
+  /* ===== Genre cards ===== */
+  .genres{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(10px,2.6vw,14px);}
+  .gcard{
+    background:linear-gradient(155deg,#27141b,#1a0f14);
+    border:1px solid rgba(255,0,51,.28);border-radius:16px;
+    padding:clamp(16px,4vw,22px) clamp(10px,3vw,16px) clamp(22px,4.6vw,26px);
+    cursor:pointer;text-align:center;position:relative;overflow:hidden;
+    transition:transform .15s ease,border-color .2s ease,box-shadow .2s ease;
+  }
+  .gcard:active{transform:scale(.97);}
+  .gcard:hover{border-color:var(--red);box-shadow:0 8px 24px var(--shadow),0 0 0 1px rgba(255,0,51,.25) inset;}
+  .gcard .ji{font-size:clamp(32px,9.5vw,46px);line-height:1;filter:drop-shadow(0 2px 10px rgba(255,0,51,.35));}
+  .gcard .nm{margin-top:8px;font-weight:900;font-size:clamp(13px,3.7vw,16px);color:var(--white);}
+  .gcard .ct{margin-top:4px;font-size:11px;color:var(--dim);}
+  .gcard::after{content:"クリックで即スタート";position:absolute;left:0;right:0;bottom:7px;font-size:10px;color:var(--red-soft);opacity:.9;letter-spacing:.04em;}
+
+  .footer-row{display:flex;justify-content:center;margin-top:26px;}
+  .btn{
+    font-family:'Noto Sans JP',sans-serif;font-weight:700;cursor:pointer;border:none;
+    border-radius:11px;padding:13px 22px;font-size:15px;transition:transform .12s ease,filter .2s ease;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-ghost{background:transparent;border:1px solid var(--dim);color:var(--dim);}
+  .btn-ghost:hover{border-color:var(--red-soft);color:var(--red-soft);}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),#e0a91f);color:#2a1f04;box-shadow:0 5px 18px rgba(255,206,58,.32);}
+  .btn-crimson{background:linear-gradient(135deg,var(--red),var(--red-deep));color:#fff;box-shadow:0 5px 18px rgba(255,0,51,.38);}
+  .btn-block{width:100%;}
+
+  /* ===== Modal ===== */
+  .modal-bg{
+    position:fixed;inset:0;z-index:50;background:rgba(6,4,6,.8);
+    display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px);
+  }
+  .modal-bg.show{display:flex;animation:fade .25s ease;}
+  .modal{
+    background:linear-gradient(160deg,var(--bg2),var(--bg3));
+    border:1px solid var(--red);border-radius:20px;max-width:380px;width:100%;
+    padding:26px 22px;text-align:center;box-shadow:0 18px 54px rgba(0,0,0,.65);
+  }
+  .modal .ji{font-size:56px;line-height:1;}
+  .modal h2{margin:10px 0 4px;font-size:22px;font-weight:900;}
+  .modal p{margin:6px 0 0;color:var(--dim);font-size:14px;line-height:1.7;}
+  .modal .rules{margin:16px 0 20px;font-size:13px;color:#ece6e9;line-height:1.85;background:rgba(0,0,0,.22);border-radius:10px;padding:12px;}
+  .modal-btns{display:flex;gap:10px;}
+  .modal-btns .btn{flex:1;}
+
+  /* ===== Quiz ===== */
+  .hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;}
+  .hud .pill{
+    background:rgba(0,0,0,.32);border:1px solid rgba(255,0,51,.3);border-radius:30px;
+    padding:8px 16px;font-weight:700;font-size:clamp(13px,3.6vw,15px);
+  }
+  .hud .pill .lab{color:var(--dim);font-size:11px;margin-right:6px;font-weight:500;}
+  .hud .score-pill{color:var(--gold);}
+  .hud .time-pill{color:var(--white);}
+  .hud .time-pill.warn{color:var(--red-soft);animation:blink .8s steps(2,end) infinite;}
+  @keyframes blink{50%{opacity:.4;}}
+  .timebar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:6px;}
+  .timebar .fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--red-soft),var(--red));width:100%;transition:width 1s linear;}
+  .progress{text-align:center;font-size:12px;color:var(--dim);margin-bottom:14px;letter-spacing:.1em;}
+
+  .qcard{
+    background:linear-gradient(160deg,var(--bg2),var(--bg3));
+    border:1px solid rgba(255,0,51,.25);border-radius:18px;
+    padding:clamp(18px,5vw,30px) clamp(16px,4.5vw,26px);box-shadow:0 8px 28px var(--shadow);
+    min-height:230px;display:flex;flex-direction:column;
+  }
+  .qtag{
+    display:inline-block;font-size:11px;letter-spacing:.12em;color:var(--red-soft);
+    border:1px solid rgba(255,0,51,.4);border-radius:30px;padding:3px 12px;margin-bottom:14px;font-weight:700;
+  }
+  .qtype{float:right;font-size:11px;color:var(--dim);margin-top:4px;}
+  .qtext{
+    font-size:clamp(17px,4.8vw,22px);font-weight:700;line-height:1.7;margin-bottom:4px;
+    min-height:2.4em;transition:opacity .3s ease;
+  }
+  .qtext::after{content:"▌";color:var(--red);animation:caret 1s steps(2,end) infinite;margin-left:2px;}
+  .qtext.done::after,.qtext.fade-out::after{content:"";}
+  @keyframes caret{50%{opacity:0;}}
+  .qtext.fade-out{opacity:0;}
+
+  /* buzzer */
+  .buzz-wrap{margin-top:auto;padding-top:20px;text-align:center;}
+  .btn-buzz{
+    font-family:'Dela Gothic One',sans-serif;font-size:clamp(20px,6vw,26px);font-weight:400;
+    color:#fff;background:radial-gradient(circle at 50% 35%,#ff3a5e,var(--red) 55%,var(--red-deep));
+    border:none;border-radius:50%;width:clamp(130px,38vw,150px);height:clamp(130px,38vw,150px);
+    cursor:pointer;box-shadow:0 8px 26px rgba(255,0,51,.5),inset 0 -6px 14px rgba(0,0,0,.3),inset 0 4px 10px rgba(255,255,255,.25);
+    transition:transform .1s ease;letter-spacing:.02em;line-height:1.25;animation:buzzpulse 1.6s ease-in-out infinite;
+  }
+  .btn-buzz:active{transform:scale(.92);}
+  @keyframes buzzpulse{0%,100%{box-shadow:0 8px 26px rgba(255,0,51,.45),inset 0 -6px 14px rgba(0,0,0,.3),inset 0 4px 10px rgba(255,255,255,.25);}50%{box-shadow:0 8px 38px rgba(255,0,51,.85),inset 0 -6px 14px rgba(0,0,0,.3),inset 0 4px 10px rgba(255,255,255,.25);}}
+  .buzz-hint{margin-top:12px;font-size:12px;color:var(--dim);letter-spacing:.05em;}
+
+  .choices{display:none;gap:10px;margin-top:20px;}
+  .choices.show{display:grid;animation:fade .3s ease;}
+  .choices.ox{grid-template-columns:1fr 1fr;}
+  .choice{
+    font-family:'Noto Sans JP',sans-serif;font-size:clamp(15px,4.2vw,18px);font-weight:600;
+    background:#211118;border:1.5px solid rgba(255,0,51,.26);color:var(--white);
+    border-radius:13px;padding:15px 16px;cursor:pointer;text-align:center;
+    transition:transform .12s ease,background .2s ease,border-color .2s ease;min-height:54px;
+    display:flex;align-items:center;justify-content:center;line-height:1.4;
+  }
+  .choice:active{transform:scale(.97);}
+  .choice:hover{border-color:var(--red);}
+  .choice.ox-mark{font-size:clamp(28px,9vw,38px);font-weight:800;}
+  .choice.correct{background:linear-gradient(135deg,#2f9a64,#23744c);border-color:var(--green);color:#fff;}
+  .choice.wrong{background:linear-gradient(135deg,var(--red-deep),#8e0f2a);border-color:var(--red);color:#fff;}
+  .choice.dim{opacity:.4;}
+  .choice[disabled]{cursor:default;}
+
+  /* result overlay (正誤オーバーレイ) */
+  .result-overlay{
+    position:fixed;inset:0;z-index:55;background:rgba(6,4,6,.82);
+    display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);
+  }
+  .result-overlay.show{display:flex;animation:fade .25s ease;}
+  .ro-card{
+    background:linear-gradient(160deg,var(--bg2),var(--bg3));border-radius:22px;
+    max-width:420px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7);
+    border:1px solid rgba(255,255,255,.08);
+  }
+  .ro-card.ok{border-color:var(--green);}
+  .ro-card.ng{border-color:var(--red);}
+  .ro-mark{font-size:64px;line-height:1;}
+  .ro-card.ok .ro-mark{color:var(--green);text-shadow:0 0 24px rgba(63,207,134,.5);}
+  .ro-card.ng .ro-mark{color:var(--red);text-shadow:0 0 24px rgba(255,0,51,.5);}
+  .ro-head{font-size:24px;font-weight:900;margin:8px 0 2px;}
+  .ro-card.ok .ro-head{color:var(--green);}
+  .ro-card.ng .ro-head{color:var(--red-soft);}
+  .ro-ans{margin:14px 0 0;font-size:14px;color:var(--dim);}
+  .ro-ans b{display:block;margin-top:4px;font-size:17px;color:var(--gold-soft);font-weight:700;line-height:1.5;}
+  .ro-explain{margin-top:14px;padding:13px 15px;background:rgba(255,206,58,.08);border-left:3px solid var(--gold);border-radius:9px;font-size:13px;line-height:1.8;color:#efe6d3;text-align:left;}
+  .ro-card .btn{margin-top:20px;width:100%;}
+
+  /* feedback toast */
+  .toast{
+    position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);
+    z-index:60;background:rgba(12,8,12,.96);border:1px solid var(--gold);
+    border-radius:14px;padding:14px 22px;max-width:90%;text-align:center;
+    box-shadow:0 10px 32px rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast .big{font-size:18px;font-weight:900;}
+  .toast.ok .big{color:var(--green);}
+  .toast.ng .big{color:var(--red-soft);}
+  .toast .small{font-size:13px;color:#ece6e9;margin-top:4px;line-height:1.5;}
+
+  /* ===== Result ===== */
+  .result-card{
+    background:linear-gradient(160deg,var(--bg2),var(--bg3));
+    border:1px solid var(--gold);border-radius:20px;padding:28px 22px;text-align:center;
+    box-shadow:0 10px 34px var(--shadow);
+  }
+  .result-card .trophy{font-size:48px;}
+  .result-card h2{margin:8px 0 2px;font-size:24px;font-weight:900;}
+  .result-card .genre-name{color:var(--gold);font-size:15px;}
+  .score-break{margin:20px 0;display:grid;gap:8px;font-size:14px;}
+  .score-break .row{display:flex;justify-content:space-between;padding:9px 14px;background:rgba(0,0,0,.26);border-radius:9px;}
+  .score-break .row .v{font-weight:700;color:var(--gold);}
+  .total-score{font-size:46px;font-weight:900;color:var(--gold);margin:6px 0;text-shadow:0 0 18px rgba(255,206,58,.4);}
+  .total-score small{font-size:18px;color:var(--dim);}
+  .rank-badge{display:inline-block;padding:7px 20px;border-radius:30px;font-weight:900;margin-top:6px;font-size:15px;}
+
+  .name-entry{margin:18px 0;}
+  .name-entry input{
+    font-family:'Noto Sans JP',sans-serif;font-size:16px;padding:11px 14px;border-radius:11px;
+    border:1.5px solid rgba(255,206,58,.4);background:#211118;color:var(--white);width:100%;text-align:center;
+  }
+  .name-entry input:focus{outline:none;border-color:var(--gold);}
+  .result-actions{display:grid;gap:10px;margin-top:18px;}
+
+  /* ===== Review ===== */
+  .review-card{
+    background:linear-gradient(160deg,var(--bg2),var(--bg3));
+    border:1px solid rgba(255,0,51,.42);border-radius:18px;padding:22px 20px;box-shadow:0 8px 28px var(--shadow);
+  }
+  .review-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .review-head .ttl{color:var(--red-soft);font-weight:900;font-size:16px;}
+  .review-head .count{font-size:13px;color:var(--dim);}
+  .review-q{font-size:clamp(16px,4.4vw,20px);font-weight:700;line-height:1.6;margin-bottom:14px;}
+  .ans-line{padding:11px 14px;border-radius:11px;margin-bottom:8px;font-size:14px;line-height:1.6;}
+  .ans-line.yours{background:rgba(255,0,51,.15);border:1px solid rgba(255,0,51,.4);}
+  .ans-line.right{background:rgba(63,207,134,.13);border:1px solid rgba(63,207,134,.45);}
+  .ans-line .lab{font-size:11px;color:var(--dim);display:block;margin-bottom:2px;}
+  .ans-line.yours .val{color:var(--red-soft);font-weight:700;}
+  .ans-line.right .val{color:#7fe6ad;font-weight:700;}
+  .explain{margin-top:12px;padding:13px 15px;background:rgba(255,206,58,.08);border-left:3px solid var(--gold);border-radius:9px;font-size:13px;line-height:1.8;color:#efe6d3;}
+  .review-nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;}
+  .review-nav .btn{flex:1;}
+  .perfect-msg{text-align:center;padding:30px 10px;color:var(--gold);font-size:18px;line-height:1.7;font-weight:700;}
+
+  /* ===== Ranking ===== */
+  .rank-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+  .rank-tabs .tab{
+    flex:1;min-width:90px;font-size:12px;font-weight:700;
+    padding:8px 6px;border-radius:9px;border:1px solid rgba(255,0,51,.3);background:#211118;
+    color:var(--dim);cursor:pointer;text-align:center;transition:all .2s ease;
+  }
+  .rank-tabs .tab.active{background:linear-gradient(135deg,var(--gold),#e0a91f);color:#2a1f04;border-color:var(--gold);}
+  .rank-list{list-style:none;margin:0;padding:0;}
+  .rank-list li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:11px;background:rgba(0,0,0,.24);margin-bottom:7px;}
+  .rank-list li .pos{font-weight:900;width:28px;text-align:center;color:var(--dim);font-size:15px;}
+  .rank-list li.top1 .pos{color:#ffd24a;}.rank-list li.top2 .pos{color:#d8d8d8;}.rank-list li.top3 .pos{color:#e08a4f;}
+  .rank-list li .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rank-list li .dt{font-size:11px;color:var(--dim);}
+  .rank-list li .sc{font-weight:900;color:var(--gold);}
+  .rank-empty{text-align:center;color:var(--dim);padding:34px 10px;font-size:14px;line-height:1.7;}
+
+  .back-portal{position:fixed;top:12px;left:12px;z-index:40;}
+  .back-portal a{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:700;text-decoration:none;color:var(--dim);
+    background:rgba(11,10,12,.85);border:1px solid rgba(255,0,51,.35);border-radius:30px;padding:7px 14px;
+    transition:all .2s ease;backdrop-filter:blur(4px);
+  }
+  .back-portal a:hover{color:var(--red-soft);border-color:var(--red);}
+
+  .top-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+
+  @media(max-width:360px){
+    .hud .pill{padding:7px 11px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div class="back-portal">
+  <a href="https://pecpec37-gift.github.io/portal/">‹ ポータルサイトに戻る</a>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ TITLE ============ -->
+  <section id="screen-title" class="screen active">
+    <div class="crest" style="margin-top:40px;">
+      <div class="seal">早押しクイズ道場 シリーズ</div>
+      <h1><span class="yt">YouTube</span>クイズ<span class="dojo">道場</span></h1>
+      <div class="subtitle">人気YouTuber・歴史・仕組み・収益化を<br>遊びながら学ぶ、早押しクイズ。</div>
+      <div class="datenote">📅 2026年6月14日現在の情報に基づいた問題です</div>
+    </div>
+
+    <div class="howto">
+      <h3>遊び方</h3>
+      <ul>
+        <li>各ジャンルから <b>ランダム10問</b> を出題（4択 ＋ ○× ミックス）</li>
+        <li>問題文が流れたら <b>「回答する！」</b> ボタンを押す → 選択肢が出現！</li>
+        <li>制限時間は <b>120秒</b>。残った時間はそのまま <b>ボーナス点</b> に！</li>
+        <li>正解 → <b>+10点 ＆ 時間+5秒</b>（「✅ 正解！ +5秒」）</li>
+        <li>不正解 → <b>減点なし・時間−5秒</b>（正解を表示）</li>
+        <li>終了後は <b>間違えた問題を1問ずつ復習</b> できます</li>
+        <li>スコアは端末内ランキングに記録（ローカル保存）</li>
+      </ul>
+      <div class="tap-hint"><span>▶ ジャンルをクリックで即スタート！</span></div>
+    </div>
+
+    <div class="section-label">ジャンルを選ぶ</div>
+    <div class="genres" id="genreGrid"></div>
+
+    <div class="top-actions">
+      <button class="btn btn-ghost" onclick="showRanking()">🏆 ランキング</button>
+      <button class="btn btn-ghost" onclick="randomGenre()">🎲 おまかせ出題</button>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="screen-quiz" class="screen">
+    <div class="hud">
+      <div class="pill score-pill"><span class="lab">得点</span><span id="hudScore">0</span></div>
+      <div class="pill time-pill" id="timePill"><span class="lab">残り</span><span id="hudTime">120</span>秒</div>
+    </div>
+    <div class="timebar"><div class="fill" id="timeFill"></div></div>
+    <div class="progress" id="progress">第 1 問 / 10</div>
+
+    <div class="qcard">
+      <span class="qtag" id="qTag">ジャンル</span>
+      <span class="qtype" id="qType">4択</span>
+      <div class="qtext" id="qText"></div>
+      <div class="buzz-wrap" id="buzzWrap">
+        <button class="btn-buzz" onclick="buzz()">回答<br>する！</button>
+        <div class="buzz-hint">押すと選択肢が出ます</div>
+      </div>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <div class="footer-row">
+      <button class="btn btn-ghost" onclick="quitGame()">やめる</button>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="screen-result" class="screen">
+    <div class="result-card">
+      <div class="trophy">🏆</div>
+      <h2>結果発表</h2>
+      <div class="genre-name" id="resGenre">ジャンル</div>
+
+      <div class="total-score"><span id="resTotal">0</span><small> 点</small></div>
+      <div class="rank-badge" id="resBadge">—</div>
+
+      <div class="score-break">
+        <div class="row"><span>正解数</span><span class="v"><span id="resCorrect">0</span> / 10 問</span></div>
+        <div class="row"><span>基礎点（正解×10）</span><span class="v"><span id="resBase">0</span> 点</span></div>
+        <div class="row"><span>残り時間ボーナス</span><span class="v">+ <span id="resBonus">0</span> 点</span></div>
+      </div>
+
+      <div class="name-entry" id="nameEntry">
+        <input type="text" id="playerName" placeholder="ランキング登録名（任意）" maxlength="12">
+      </div>
+
+      <div class="result-actions">
+        <button class="btn btn-gold btn-block" id="saveBtn" onclick="saveScore()">📥 ランキングに登録</button>
+        <button class="btn btn-crimson btn-block" id="reviewBtn" onclick="showReview()">📖 間違えた問題を復習</button>
+        <button class="btn btn-ghost btn-block" onclick="retrySame()">🔁 同じジャンルに再挑戦</button>
+        <button class="btn btn-ghost btn-block" onclick="goTitle()">🏠 トップへ戻る</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REVIEW ============ -->
+  <section id="screen-review" class="screen">
+    <div class="review-card" id="reviewCard"></div>
+    <div class="footer-row">
+      <button class="btn btn-ghost" onclick="backToResult()">‹ 結果に戻る</button>
+    </div>
+  </section>
+
+  <!-- ============ RANKING ============ -->
+  <section id="screen-ranking" class="screen">
+    <div class="crest" style="margin-top:30px;">
+      <h1 style="font-size:clamp(26px,8vw,42px);">🏆 ランキング</h1>
+      <div class="subtitle">この端末に保存された記録（ジャンル別 / 上位10位）</div>
+    </div>
+    <div class="rank-tabs" id="rankTabs"></div>
+    <ul class="rank-list" id="rankList"></ul>
+    <div class="footer-row" style="gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-ghost" onclick="goTitle()">🏠 トップへ戻る</button>
+      <button class="btn btn-ghost" onclick="clearRanking()">🗑 この記録を消去</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- confirmation modal（最後の確認） -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="ji" id="modalJi">📺</div>
+    <h2 id="modalName">ジャンル</h2>
+    <p id="modalDesc"></p>
+    <div class="rules">
+      ⏱ 120秒　/　全10問　/　正解 +10点・+5秒<br>残り時間はそのままボーナス点に！
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">やめる</button>
+      <button class="btn btn-crimson" onclick="confirmStart()">スタート！</button>
+    </div>
+  </div>
+</div>
+
+<!-- 正誤オーバーレイ -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="ro-card" id="roCard">
+    <div class="ro-mark" id="roMark">◯</div>
+    <div class="ro-head" id="roHead">正解！</div>
+    <div class="ro-ans" id="roAns"></div>
+    <div class="ro-explain" id="roExplain"></div>
+    <button class="btn btn-crimson" onclick="nextQuestion()">次の問題へ ›</button>
+  </div>
+</div>
+
+<!-- feedback toast -->
+<div class="toast" id="toast"><div class="big" id="toastBig"></div><div class="small" id="toastSmall"></div></div>
+
+<script>
+/* =========================================================
+   YouTubeクイズ道場（早押しクイズ道場 シリーズ）
+   - 4択 + ○× ミックス / 10問ランダム出題
+   - タイプライター → 回答する！ → 選択肢 → 色付け → 問題文フェードイン
+     → 0.6秒後に正誤オーバーレイ → 次の問題へでトースト消去
+   - 120秒 + 残り時間ボーナス / 正解+10点+5秒 / 不正解-5秒
+   - 4択は表示時にシャッフル（正解位置の偏り防止）
+   - ○× は ◯/✕ の並びを固定（プール内で正誤を均等化）
+   - ジャンル別ローカルランキング(localStorage) / 間違い復習
+   - canvas背景の動的リサイズ
+   ========================================================= */
+
+const TOTAL_Q   = 10;
+const START_TIME= 120;
+const MAX_TIME  = 180;     /* +5秒で多少伸びる余地 */
+const TYPING_SPEED = 90;   /* ms / 文字 */
+const STORAGE_KEY = 'youtube_quiz_dojo_ranking_v1';
+
+/* ---------- 問題データ ----------
+   4択 : {q, a:正解, w:[誤答3つ], e:解説}
+   ○× : {q, ox:true/false, e:解説}
+*/
+const QUIZ = {
+  history:{
+    name:'YouTubeの歴史', ji:'📜', desc:'誕生から現在までの歩み。',
+    pool:[
+      {q:'YouTubeが設立されたのは何年？', a:'2005年', w:['2003年','2007年','2010年'], e:'2005年に設立。同年2月にドメインが登録された。'},
+      {q:'YouTube創業者3人に共通する前の勤務先は？', a:'PayPal', w:['Google','Amazon','Facebook'], e:'3人ともPayPal出身で「ペイパルマフィア」と呼ばれた。'},
+      {q:'YouTubeに投稿された最初の動画のタイトルは？', a:'Me at the zoo', w:['First on YouTube','Hello World','My first video'], e:'創業者ジャワド・カリムが投稿した約19秒の動画。'},
+      {q:'最初の動画を投稿した創業者は？', a:'ジャワド・カリム', w:['チャド・ハーリー','スティーブ・チェン','マーク・ザッカーバーグ'], e:'Jawed Karim が「Me at the zoo」を投稿した。'},
+      {q:'最初の動画が撮影された場所は？', a:'サンディエゴ動物園', w:['セントラルパーク','ディズニーランド','自宅の庭'], e:'動物園のゾウの前で撮影された。'},
+      {q:'GoogleがYouTubeを買収したのは何年？', a:'2006年', w:['2005年','2008年','2012年'], e:'2006年10月にGoogleが買収した。'},
+      {q:'Googleによる買収額はおよそいくら？', a:'約16.5億ドル', w:['約1億ドル','約100億ドル','約500億ドル'], e:'約16.5億ドル（株式交換）で買収された。'},
+      {q:'YouTubeの本社がある場所は？', a:'カリフォルニア州サンブルーノ', w:['ニューヨーク','テキサス州オースティン','シアトル'], e:'米カリフォルニア州サンブルーノに本社がある。'},
+      {q:'YouTubeが当初構想されていたサービスは？', a:'動画版の出会い系サイト', w:['動画版Wikipedia','オンラインゲーム','ネット通販'], e:'当初は「Tune In Hook Up」という動画デートサイト構想だった。'},
+      {q:'YouTube Shorts誕生の背景にあった競合アプリは？', a:'TikTok', w:['Instagram','Spotify','LINE'], e:'短尺縦型動画で人気のTikTokへの対抗として登場した。'},
+      {q:'2014年に再生回数カウンターの上限を突破し作り直しの原因となった動画は？', a:'江南スタイル(Gangnam Style)', w:['Despacito','Baby Shark','Charlie Bit My Finger'], e:'約21億の上限(32bit)を突破し、カウンターが拡張された。'},
+      {q:'YouTube Kids が始まったのは何年？', a:'2015年', w:['2008年','2011年','2020年'], e:'子ども向けの専用アプリとして2015年に登場。'},
+      {q:'2014〜2023年にYouTubeのCEOを務めた人物は？', a:'スーザン・ウォジスキ', w:['ティム・クック','サンダー・ピチャイ','イーロン・マスク'], e:'2023年に退任した。'},
+      {q:'2023年にYouTubeのCEOに就任した人物は？', a:'ニール・モーハン', w:['チャド・ハーリー','マーク・ザッカーバーグ','サティア・ナデラ'], e:'Neal Mohan が新CEOに就任した。'},
+      {q:'収益化の「YouTubeパートナープログラム」が始まったのは何年？', a:'2007年', w:['2005年','2012年','2018年'], e:'2007年にスタートし、クリエイターが広告収益を得られるように。'},
+      {q:'広告なしで視聴できる現在の有料プランの名称は？', a:'YouTube Premium', w:['YouTube Plus','YouTube Gold','YouTube Pro'], e:'旧称はYouTube Red。'},
+      {q:'CEOを務めたこともある、PayPal出身の創業者は？', a:'チャド・ハーリー', w:['ジェフ・ベゾス','ラリー・ペイジ','ジャック・ドーシー'], e:'Chad Hurley は初期にCEOを務めた。'},
+      {q:'日本語版YouTubeのサービスが始まったのは何年？', a:'2007年', w:['2005年','2010年','2014年'], e:'2007年6月に日本語版が公開された。'},
+      {q:'次の説明は正しい？「YouTubeのドメインは2005年2月14日（バレンタインデー）に登録された」', ox:true, e:'2005年2月14日に登録された。'},
+      {q:'次の説明は正しい？「YouTubeは設立当初からGoogleの一部門として作られた」', ox:false, e:'独立した会社として創業し、2006年にGoogleが買収した。'},
+      {q:'次の説明は正しい？「最初の動画『Me at the zoo』は今もYouTubeで見られる」', ox:true, e:'今も視聴でき、数億回再生されている。'},
+      {q:'次の説明は正しい？「最初の動画は猫が映った動画だった」', ox:false, e:'動物園のゾウの前で撮影された動画だった。'},
+      {q:'次の説明は正しい？「初期に世界的に話題になった動画『Charlie Bit My Finger』は実在する」', ox:true, e:'兄弟の指噛み動画として大流行した。'},
+      {q:'次の説明は正しい？「YouTube Shortsは2020年頃に登場した」', ox:true, e:'2020年(米国)〜2021年(世界)に展開された。'},
+      {q:'次の説明は正しい？「現在YouTubeはAppleの傘下である」', ox:false, e:'所有しているのはGoogle(Alphabet)。'},
+      {q:'次の説明は正しい？「かつて有料プランは『YouTube Red』という名前だった」', ox:true, e:'のちにYouTube Premiumへ改称された。'},
+      {q:'次の説明は正しい？「YouTubeのロゴには青い再生ボタンが使われている」', ox:false, e:'象徴は赤い再生ボタン。'},
+      {q:'次の説明は正しい？「江南スタイルは2020年に世界で初めて再生10億回を突破した」', ox:false, e:'10億回突破は2012年。10億回を初突破した動画として有名。'}
+    ]
+  },
+  creators:{
+    name:'人気YouTuber', ji:'⭐', desc:'国内外の人気クリエイター。',
+    pool:[
+      {q:'YouTuber事務所「UUUM」を創業した日本のYouTuberは？', a:'HIKAKIN', w:['はじめしゃちょー','ヒカル','てんちむ'], e:'HIKAKINがUUUMを創業した。'},
+      {q:'HIKAKINが最初に注目されたジャンルは？', a:'ヒューマンビートボックス', w:['ゲーム実況','料理','美容'], e:'口だけで音を奏でるビートボックスで人気に。'},
+      {q:'HIKAKINの出身都道府県は？', a:'新潟県', w:['東京都','大阪府','北海道'], e:'新潟県の出身。'},
+      {q:'大規模な実験・大量企画で知られる日本のYouTuberは？', a:'はじめしゃちょー', w:['東海オンエア','ヒカル','加藤純一'], e:'体を張った大型企画で人気。'},
+      {q:'6人組グループ「東海オンエア」の活動拠点は？', a:'愛知県岡崎市', w:['東京都渋谷区','大阪府','福岡県'], e:'地元・岡崎市を拠点に活動している。'},
+      {q:'元クイズ王・伊沢拓司が中心の知識系チャンネルは？', a:'QuizKnock', w:['中田敦彦のYouTube大学','ヨビノリ','ゆっくり解説'], e:'クイズと学びを発信するメディア。'},
+      {q:'オリエンタルラジオ・中田敦彦の教育系チャンネルは？', a:'中田敦彦のYouTube大学', w:['QuizKnock','HikakinTV','宮迫ですけど'], e:'歴史や経済などを解説する人気チャンネル。'},
+      {q:'魚をさばく動画で人気の料理系チャンネルは？', a:'きまぐれクック', w:['Genの炊事場','谷やん','クッキングプロ'], e:'豪快に魚をさばく動画が人気。'},
+      {q:'世界で最も登録者が多い個人YouTuberは？', a:'MrBeast', w:['PewDiePie','Markiplier','Logan Paul'], e:'本名ジミー・ドナルドソン。高額企画で有名。'},
+      {q:'MrBeastの本名は？', a:'ジミー・ドナルドソン', w:['フェリックス・チェルバーグ','ライアン・カジ','ルイス・フォンシ'], e:'Jimmy Donaldson。'},
+      {q:'長年「世界1位の登録者」を保持したスウェーデンのゲーム実況者は？', a:'PewDiePie', w:['Ninja','Markiplier','Jacksepticeye'], e:'本名フェリックス・チェルバーグ。'},
+      {q:'インドの音楽レーベルで長く世界1位だったチャンネルは？', a:'T-Series', w:['Cocomelon','SET India','Sony SAB'], e:'インドの音楽・映画系チャンネル。'},
+      {q:'「Baby Shark」で世界的に有名な韓国の子ども向けブランドは？', a:'Pinkfong', w:['Cocomelon','ChuChu TV','LooLoo Kids'], e:'ピンクフォンが制作した童謡。'},
+      {q:'童謡・子ども向けで世界最大級のチャンネルは？', a:'Cocomelon', w:['Pinkfong','Sesame Street','Disney'], e:'英語の童謡アニメで世界的人気。'},
+      {q:'おもちゃレビューで人気の子どもクリエイター(Ryan’s World)は？', a:'ライアン・カジ', w:['ジミー・ドナルドソン','フェリックス','PSY'], e:'幼少期から人気の高収入クリエイター。'},
+      {q:'2012年に「江南スタイル」を世界的ヒットさせた韓国の歌手は？', a:'PSY', w:['BTS','BIGBANG','EXO'], e:'PSYのGangnam Styleが世界中で大流行。'},
+      {q:'「Despacito」を歌ったプエルトリコの歌手は？', a:'ルイス・フォンシ', w:['エド・シーラン','ジャスティン・ビーバー','ブルーノ・マーズ'], e:'Luis Fonsi。最も再生された音楽ビデオ。'},
+      {q:'Fortniteの配信で爆発的人気を得た米国の配信者は？', a:'Ninja', w:['Markiplier','PewDiePie','MrBeast'], e:'ゲーム配信者として一時代を築いた。'},
+      {q:'次の説明は正しい？「HIKAKINの兄SEIKINもYouTuberである」', ox:true, e:'兄のSEIKINも活動している。'},
+      {q:'次の説明は正しい？「PewDiePieは料理レシピ動画で人気を集めた」', ox:false, e:'ゲーム実況で世界的に有名になった。'},
+      {q:'次の説明は正しい？「MrBeastは高額の賞金企画や慈善活動で知られる」', ox:true, e:'巨額を投じた挑戦企画が代名詞。'},
+      {q:'次の説明は正しい？「T-Seriesはアメリカの企業である」', ox:false, e:'インドの音楽・映画系企業。'},
+      {q:'次の説明は正しい？「Cocomelonは子ども向けの童謡チャンネルである」', ox:true, e:'童謡アニメの大手チャンネル。'},
+      {q:'次の説明は正しい？「MrBeastはチョコ菓子やハンバーガーなどの実物事業も展開している」', ox:true, e:'Feastablesなど多角的に事業を展開。'},
+      {q:'次の説明は正しい？「MrBeastはスウェーデン出身である」', ox:false, e:'アメリカ出身。スウェーデン出身はPewDiePie。'},
+      {q:'次の説明は正しい？「Fischer’s（フィッシャーズ）はアスレチックや体を張った企画で人気のグループである」', ox:true, e:'体を張った企画で人気のグループ。'},
+      {q:'次の説明は正しい？「HIKAKINはビートボックスで海外アーティストのツアーに参加した経験がある」', ox:true, e:'エアロスミスのツアーに参加した実績がある。'},
+      {q:'次の説明は正しい？「PSYはアメリカ出身の歌手である」', ox:false, e:'韓国のミュージシャン。'}
+    ]
+  },
+  system:{
+    name:'仕組み・機能', ji:'⚙️', desc:'機能や仕組みのキホン。',
+    pool:[
+      {q:'動画の「高く評価」ボタンの一般的なアイコンは？', a:'親指を立てた手 👍', w:['ハート ❤️','星 ⭐','拍手 👏'], e:'高評価はサムズアップのアイコン。'},
+      {q:'縦型の短尺動画機能の名称は？', a:'ショート(Shorts)', w:['ストーリー','リール','クリップ'], e:'YouTube Shorts。'},
+      {q:'ショート動画の最大の長さは？（2024年以降）', a:'3分', w:['15秒','60秒','10分'], e:'2024年に最長3分まで拡張された。'},
+      {q:'ライブ配信中に有料でメッセージを目立たせる機能は？', a:'スーパーチャット', w:['スーパーいいね','投げ銭ボックス','チップ'], e:'ライブの「スパチャ」。'},
+      {q:'URLを知っている人だけ見られる公開設定は？', a:'限定公開', w:['公開','非公開','予約投稿'], e:'限定公開(Unlisted)はリンクを知る人だけ視聴可。'},
+      {q:'動画に自動で付けられる文字起こし機能は？', a:'字幕(キャプション)', w:['コメント','チャプター','タグ'], e:'自動生成字幕に対応している。'},
+      {q:'おすすめ動画を提示する仕組みの呼び名は？', a:'アルゴリズム(レコメンド)', w:['ハッシュタグ','プレイリスト','サムネ'], e:'視聴傾向から推薦するアルゴリズム。'},
+      {q:'動画を時間で区切って目次にする機能は？', a:'チャプター', w:['タグ','プレイリスト','メンバーシップ'], e:'説明欄の時間指定でチャプターになる。'},
+      {q:'公開予定を告知して同時視聴する機能は？', a:'プレミア公開', w:['ライブ配信','限定公開','予告編'], e:'プレミア公開で同時にスタートできる。'},
+      {q:'チャンネル登録ボタンの色は？', a:'赤', w:['青','緑','黒'], e:'登録ボタンは赤が基本。'},
+      {q:'新着を知らせるための代表的なアイコンは？', a:'ベル 🔔', w:['封筒','旗','鍵'], e:'通知ベルで新着を受け取れる。'},
+      {q:'不適切な内容を制限する設定の名称は？', a:'制限付きモード', w:['プライベートモード','シークレットモード','省データモード'], e:'制限付きモードで成人向け等を非表示にできる。'},
+      {q:'投稿者がテキストや画像で交流できるタブは？', a:'コミュニティ(タブ)', w:['再生リスト','概要','ストア'], e:'コミュニティ投稿でファンと交流できる。'},
+      {q:'著作権を自動で検出する仕組みの名称は？', a:'Content ID', w:['Copyright Lock','Auto Guard','Safe Filter'], e:'権利者が登録した素材を自動照合する。'},
+      {q:'横型の通常動画でよく使われる画面比率は？', a:'16:9', w:['4:3','1:1','9:16'], e:'横型動画は16:9が標準。'},
+      {q:'別の小窓で再生し続ける機能は？', a:'ピクチャーインピクチャー', w:['ミニビュー','フローティング再生','サブ画面'], e:'PiPで他作業中も再生できる。'},
+      {q:'通常動画で感謝の気持ちを送れる投げ銭機能は？', a:'スーパーサンクス', w:['スーパーチャット','チップジャー','ギフト'], e:'録画動画向けのSuper Thanks。'},
+      {q:'次の説明は正しい？「2021年以降、低評価の『数』は視聴者から見えなくなった」', ox:true, e:'2021年に低評価数の表示が非公開化された。'},
+      {q:'次の説明は正しい？「ショート動画は縦型(9:16)が基本である」', ox:true, e:'スマホの縦持ち視聴に最適化されている。'},
+      {q:'次の説明は正しい？「YouTube Premiumに入ると広告なしで視聴でき、バックグラウンド再生もできる」', ox:true, e:'広告非表示・バックグラウンド再生・オフライン保存が可能。'},
+      {q:'次の説明は正しい？「YouTubeは最大フルHD(1080p)までしか対応していない」', ox:false, e:'4K/8Kなど高解像度にも対応している。'},
+      {q:'次の説明は正しい？「動画に再生リスト(プレイリスト)を作る機能がある」', ox:true, e:'関連動画をまとめて再生できる。'},
+      {q:'次の説明は正しい？「コミュニティガイドライン違反の警告(ストライク)が3回でチャンネルは停止される」', ox:true, e:'3ストライクでチャンネル停止となる。'},
+      {q:'次の説明は正しい？「ショート動画は横型動画が基本である」', ox:false, e:'ショートは縦型(9:16)が基本。'},
+      {q:'次の説明は正しい？「低評価の数は今でも誰でも見ることができる」', ox:false, e:'2021年に視聴者からは非公開になった。'},
+      {q:'次の説明は正しい？「動画にコメントを付けられない設定にもできる」', ox:true, e:'コメントを無効化する設定がある。'},
+      {q:'次の説明は正しい？「1つのGoogleアカウントでは1チャンネルしか運営できない」', ox:false, e:'ブランドアカウントで複数運営できる。'},
+      {q:'次の説明は正しい？「動画の再生速度は1倍速のみで変更できない」', ox:false, e:'早送り・スロー再生ができる。'}
+    ]
+  },
+  money:{
+    name:'収益化・ビジネス', ji:'💰', desc:'お金と仕組みのしくみ。',
+    pool:[
+      {q:'YouTubeの収益化プログラムの名称は？', a:'YouTubeパートナープログラム(YPP)', w:['YouTube Ads Club','Creator Bank','Monetize Pro'], e:'YPPに参加して収益化する。'},
+      {q:'標準の収益化で必要な登録者数は？', a:'1,000人', w:['100人','5万人','10万人'], e:'標準ティアは登録者1,000人が条件。'},
+      {q:'標準の収益化で必要な総再生時間（過去12か月）は？', a:'4,000時間', w:['400時間','40,000時間','100時間'], e:'過去12か月で4,000時間の視聴が必要。'},
+      {q:'ショート視聴での代替条件（過去90日）は？', a:'1,000万回再生', w:['1万回','10万回','1億回'], e:'90日で1,000万回のショート視聴でも条件を満たせる。'},
+      {q:'広告収益を受け取るのに必要なGoogleの仕組みは？', a:'AdSense', w:['Analytics','AdMob','Wallet'], e:'Google AdSenseと連携して支払いを受ける。'},
+      {q:'通常動画の広告収益、クリエイターの取り分はおよそ？', a:'55%', w:['10%','30%','90%'], e:'長尺動画はクリエイター55%・YouTube45%が目安。'},
+      {q:'ファンが毎月継続課金して応援する収益機能は？', a:'チャンネルメンバーシップ', w:['スーパーチャット','グッズ棚','プレミア公開'], e:'月額制でメンバー特典を提供できる。'},
+      {q:'動画の下に商品を並べて販売できる機能は？', a:'グッズ(商品)棚', w:['広告枠','概要欄','タグ'], e:'ストア機能で物販を表示できる。'},
+      {q:'広告が制限された状態を示すYouTube Studioのマークの色は？', a:'黄色', w:['赤','青','緑'], e:'黄色マークは広告制限(デモネタイズ)を表す。'},
+      {q:'1,000回再生あたりの推定収益を表す指標は？', a:'RPM', w:['FPS','SEO','DPI'], e:'RPM(Revenue Per Mille)で収益効率を見る。'},
+      {q:'子ども向け動画で一部機能が制限される、関連する米国の法律は？', a:'COPPA', w:['GDPR','DMCA','SOPA'], e:'児童オンラインプライバシー保護法(COPPA)。'},
+      {q:'企業から依頼される宣伝動画は一般に何と呼ばれる？', a:'企業案件(タイアップ)', w:['自主制作','切り抜き','コラボ'], e:'スポンサー付きの企業案件。'},
+      {q:'MrBeastが収益を投じて拡大した有名な実物事業は？', a:'チョコ菓子やハンバーガー', w:['航空会社','銀行','自動車'], e:'Feastables(菓子)やバーガー事業を展開。'},
+      {q:'次の説明は正しい？「2023年以降、登録者500人など、より早い段階で一部収益化できる仕組みができた」', ox:true, e:'早期アクセス(アーリー)ティアが導入された。'},
+      {q:'次の説明は正しい？「収益化にはアカウントが30日以上経過している必要がある」', ox:true, e:'スパム防止のため一定期間が必要。'},
+      {q:'次の説明は正しい？「広告収益はクリエイターが100%受け取り、YouTubeの取り分はない」', ox:false, e:'長尺動画は概ね55:45で分配される。'},
+      {q:'次の説明は正しい？「1再生あたりの広告収益は世界中どこでも常に一定である」', ox:false, e:'広告単価は分野・地域で大きく変わる。'},
+      {q:'次の説明は正しい？「他人の音楽を無断で使うと、収益が著作権者に渡ることがある」', ox:true, e:'Content IDにより収益が権利者へ移ることがある。'},
+      {q:'次の説明は正しい？「収益化に2段階認証の設定は不要である」', ox:false, e:'セキュリティのため2段階認証が必要。'},
+      {q:'次の説明は正しい？「収益化に登録者数や再生時間の条件は不要である」', ox:false, e:'登録者数・再生時間などの条件を満たす必要がある。'},
+      {q:'次の説明は正しい？「『登録者を購入する』行為はYouTubeの規約違反である」', ox:true, e:'不正な水増しは規約違反。'},
+      {q:'次の説明は正しい？「YouTubeの収入源は広告のみで、他には一切ない」', ox:false, e:'メンバーシップやグッズなど多様な収入源がある。'},
+      {q:'次の説明は正しい？「他人の音楽を自由に使っても自分の収益には一切影響しない」', ox:false, e:'著作権の申し立てで収益が移ることがある。'},
+      {q:'次の説明は正しい？「視聴維持率(最後まで見られた割合)は表示や収益に影響する」', ox:true, e:'維持率は重要な指標。'},
+      {q:'次の説明は正しい？「YouTube Premium会員の視聴に応じて、クリエイターに分配収益が支払われる」', ox:true, e:'Premium視聴分も分配される。'},
+      {q:'次の説明は正しい？「一度収益化されれば、その後どんな規約違反をしても取り消されない」', ox:false, e:'違反が続くと収益化は取り消されうる。'},
+      {q:'次の説明は正しい？「収益が承認されると、YouTube Studioから各収益機能をオンにできる」', ox:true, e:'「収益受け取り」から機能を有効化する。'},
+      {q:'動画の再生前・途中・後に流れる、最も基本的な収益源は？', a:'広告', w:['寄付','利息','補助金'], e:'広告収益がベースの収入源。'}
+    ]
+  },
+  records:{
+    name:'記録・ランキング', ji:'🏆', desc:'世界記録と最新ランキング。',
+    pool:[
+      {q:'2026年時点で世界最多登録者のチャンネルは？', a:'MrBeast', w:['T-Series','Cocomelon','PewDiePie'], e:'2024年にT-Seriesを抜き世界1位に。'},
+      {q:'史上最も再生されたYouTube動画は？', a:'Baby Shark Dance', w:['Despacito','Gangnam Style','Shape of You'], e:'Pinkfongの童謡。圧倒的1位。'},
+      {q:'「Baby Shark」を制作した国・ブランドは？', a:'韓国・Pinkfong', w:['アメリカ・Cocomelon','インド・T-Series','日本・キッズライン'], e:'韓国のPinkfong(ピンクフォン)が制作。'},
+      {q:'史上最も再生された「通常の音楽ビデオ」は？', a:'Despacito', w:['Baby Shark','Shape of You','Uptown Funk'], e:'ルイス・フォンシのDespacito。'},
+      {q:'世界で初めて再生10億回を突破した動画は？', a:'江南スタイル(Gangnam Style)', w:['Despacito','Baby Shark','Charlie Bit My Finger'], e:'PSYのGangnam Styleが初の10億回。'},
+      {q:'江南スタイルが10億回を突破したのは何年？', a:'2012年', w:['2010年','2016年','2020年'], e:'2012年に史上初の10億回を達成。'},
+      {q:'再生回数ランキング上位に多いジャンルの傾向は？', a:'子ども向け童謡・音楽', w:['ニュース','スポーツ中継','料理'], e:'童謡や音楽ビデオが上位を占める。'},
+      {q:'最速で再生10億回に到達したことで知られるBTSの曲は？', a:'Butter', w:['Dynamite','Permission to Dance','DNA'], e:'Butterは約13日で10億回に到達した。'},
+      {q:'累計視聴回数(チャンネル全体)で世界トップ級のインド音楽レーベルは？', a:'T-Series', w:['Sony SAB','Cocomelon','Pinkfong'], e:'最も視聴されたチャンネルの常連。'},
+      {q:'長期間「世界1位の登録者」を維持したことで有名な個人は？', a:'PewDiePie', w:['MrBeast','Ninja','HIKAKIN'], e:'最長期間1位を保持した記録を持つ。'},
+      {q:'世界3位前後の登録者を持つ子ども向け童謡チャンネルは？', a:'Cocomelon', w:['Pinkfong','SET India','WWE'], e:'童謡アニメで世界トップクラス。'},
+      {q:'たびたび「最も稼ぐYouTuber」に挙げられる人物は？', a:'MrBeast', w:['PewDiePie','ライアン・カジ','Ninja'], e:'高額企画と多角事業で収入も世界級。'},
+      {q:'「江南スタイル」を世界的にヒットさせた歌手PSYの国籍は？', a:'韓国', w:['中国','日本','アメリカ'], e:'韓国のミュージシャン。'},
+      {q:'Baby Sharkが世界1位の再生回数になったのは何年？', a:'2020年', w:['2012年','2016年','2023年'], e:'2020年にDespacitoを抜いて1位に。'},
+      {q:'100万人登録で贈られるプレイボタン(盾)の色は？', a:'金(ゴールド)', w:['銀','銅','虹'], e:'100万人でゴールドの盾。'},
+      {q:'1,000万人登録で贈られるプレイボタンは？', a:'ダイヤモンド', w:['金','銀','ルビー'], e:'1,000万人でダイヤモンド。'},
+      {q:'10万人登録で贈られるプレイボタンは？', a:'銀(シルバー)', w:['金','ダイヤ','銅'], e:'10万人でシルバーの盾。'},
+      {q:'次の説明は正しい？「MrBeastは2024年にT-Seriesを抜いて世界1位になった」', ox:true, e:'2024年に登録者世界1位となった。'},
+      {q:'次の説明は正しい？「2026年時点でMrBeastの登録者は5億人規模に達している」', ox:true, e:'2026年6月時点でおよそ5億人規模。'},
+      {q:'次の説明は正しい？「Baby Sharkは再生100億回を世界で初めて突破した動画である」', ox:true, e:'世界初の100億回突破動画。'},
+      {q:'次の説明は正しい？「再生回数ランキング上位は子ども向け動画が多くを占める」', ox:true, e:'童謡など子ども向けが多い。'},
+      {q:'次の説明は正しい？「Baby Sharkは一度も世界1位の再生回数になったことがない」', ox:false, e:'2020年にDespacitoを抜いて世界1位になった。'},
+      {q:'次の説明は正しい？「T-Seriesは日本の音楽系チャンネルである」', ox:false, e:'インドの大手音楽・映画レーベル。'},
+      {q:'次の説明は正しい？「史上最も再生された動画はDespacitoである」', ox:false, e:'最多再生はBaby Shark Dance。'},
+      {q:'次の説明は正しい？「1億人登録でもプレイボタンの色は金(ゴールド)のままである」', ox:false, e:'1億人では特別なレッドダイヤモンドが贈られる。'},
+      {q:'次の説明は正しい？「登録者数や再生回数は日々変動するため、ランキングは時点によって変わる」', ox:true, e:'数字は常に変動する。'}
+    ]
+  },
+  trivia:{
+    name:'雑学・トリビア', ji:'🧠', desc:'知って楽しい豆知識。',
+    pool:[
+      {q:'YouTubeは世界で何番目に大きい検索エンジンとよく言われる？', a:'2番目(Googleに次ぐ)', w:['1番目','5番目','10番目'], e:'Googleに次ぐ巨大な検索プラットフォーム。'},
+      {q:'YouTube上で動画を作る人を指す言葉は？', a:'YouTuber(ユーチューバー)', w:['ストリーマーのみ','ブロガー','インフルエンサーのみ'], e:'動画クリエイターの総称。'},
+      {q:'初期に大流行したネコのアニメ動画は？', a:'Nyan Cat', w:['Grumpy Cat','Keyboard Cat Show','Cat Diary'], e:'虹を引いて飛ぶ猫のループ動画。'},
+      {q:'動画の表紙画像を指す言葉は？', a:'サムネイル', w:['アイコン','バナー','ロゴ'], e:'クリック率を左右するサムネ。'},
+      {q:'YouTubeの代表的なテーマカラーは？', a:'赤', w:['青','緑','紫'], e:'赤い再生ボタンが象徴。'},
+      {q:'他のクリエイターと共同制作することを何という？', a:'コラボ', w:['アンチ','バズ','タグ'], e:'コラボレーションの略。'},
+      {q:'長い配信の一部を短く編集した動画を何という？', a:'切り抜き', w:['プレミア','ショート広告','字幕版'], e:'配信のハイライトを切り抜く文化。'},
+      {q:'否定的・攻撃的なコメントをする人を指す俗語は？', a:'アンチ', w:['ファン','ゲスト','モデレーター'], e:'アンチ(反対者)。'},
+      {q:'動画の下にある説明文やリンクが書かれる欄は？', a:'概要欄', w:['コメント欄','タグ欄','再生欄'], e:'説明・リンクを載せる概要欄。'},
+      {q:'視聴者が動画に押す代表的な好意の反応は？', a:'高評価(いいね)', w:['通報','ミュート','スキップ'], e:'高評価で応援できる。'},
+      {q:'動画を保存して通信なしで見られるPremium機能は？', a:'オフライン保存(ダウンロード)', w:['倍速再生','字幕','チャプター'], e:'Premiumでオフライン視聴が可能。'},
+      {q:'動画制作で映像をつなぐ作業を担当する人は？', a:'動画編集者(エディター)', w:['プロデューサーのみ','声優','カメラ販売員'], e:'編集者が動画を仕上げる。'},
+      {q:'2014年に再生カウンターの作り直しのきっかけになった動画は？', a:'江南スタイル', w:['Baby Shark','Despacito','Charlie Bit My Finger'], e:'上限突破でカウンターが拡張された。'},
+      {q:'検索されやすくするために動画に付ける言葉は？', a:'タグ', w:['コメント','チャプター','字幕'], e:'キーワードのタグ付け。'},
+      {q:'動画が爆発的に広まることを指す俗語は？', a:'バズる', w:['ミュートする','アーカイブする','ピン留めする'], e:'急速に拡散すること。'},
+      {q:'次の説明は正しい？「YouTubeはGoogle(Alphabet)が所有している」', ox:true, e:'2006年の買収以来Google傘下。'},
+      {q:'次の説明は正しい？「YouTubeは日本国内でしか利用できない」', ox:false, e:'世界100以上の国・地域で利用できる。'},
+      {q:'次の説明は正しい？「チャンネル登録には毎回料金がかかる」', ox:false, e:'通常のチャンネル登録は無料。'},
+      {q:'次の説明は正しい？「ライブ配信では視聴者とリアルタイムにやり取りできない」', ox:false, e:'チャットで双方向に交流できる。'},
+      {q:'次の説明は正しい？「ショート動画はスマホの横持ち視聴専用である」', ox:false, e:'縦型で片手の縦持ち視聴に最適。'},
+      {q:'次の説明は正しい？「同じ動画でも国によって流れる広告が異なることがある」', ox:true, e:'地域ごとに広告は変わる。'},
+      {q:'次の説明は正しい？「サムネイルやタイトルで内容を誇張しすぎると規約違反になりうる」', ox:true, e:'過度な釣り(誤解を招く表現)は問題になる。'},
+      {q:'次の説明は正しい？「企業がYouTuberに依頼する宣伝は『インフルエンサーマーケティング』と呼ばれる」', ox:true, e:'影響力を活かした宣伝手法。'},
+      {q:'次の説明は正しい？「YouTubeでは違法・有害なコンテンツは削除の対象になる」', ox:true, e:'ガイドライン違反は削除対象。'},
+      {q:'次の説明は正しい？「YouTubeはNetflixが所有している」', ox:false, e:'所有しているのはGoogle(Alphabet)。'},
+      {q:'次の説明は正しい？「『コラボ』とは他のクリエイターと共同で動画を作ることである」', ox:true, e:'共同制作を指す。'}
+    ]
+  }
+};
+
+const ORDER = ['history','creators','system','money','records','trivia'];
+
+/* ---------- 状態 ---------- */
+let curGenre=null, pendingGenre=null;
+let questions=[], idx=0, score=0, correctCount=0, wrongList=[], timeLeft=START_TIME;
+let timerId=null, typingTimeout=null, fullQText='', answered=false, isOX=false;
+let lastResult=null, reviewIdx=0;
+
+/* ---------- ジャンルカード ---------- */
+function buildGenreCards(){
+  const grid=document.getElementById('genreGrid');
+  grid.innerHTML='';
+  ORDER.forEach(key=>{
+    const g=QUIZ[key];
+    const card=document.createElement('div');
+    card.className='gcard';
+    card.onclick=()=>openModal(key);
+    card.innerHTML=`<div class="ji">${g.ji}</div><div class="nm">${g.name}</div><div class="ct">全${g.pool.length}問から出題</div>`;
+    grid.appendChild(card);
+  });
+}
+
+/* ---------- 確認モーダル（最後の確認） ---------- */
+function openModal(key){
+  pendingGenre=key;
+  const g=QUIZ[key];
+  document.getElementById('modalJi').textContent=g.ji;
+  document.getElementById('modalName').textContent=g.name;
+  document.getElementById('modalDesc').textContent=g.desc;
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('show');pendingGenre=null;}
+function confirmStart(){
+  const key=pendingGenre;
+  document.getElementById('modalBg').classList.remove('show');
+  if(key) startGame(key);
+}
+function randomGenre(){openModal(ORDER[Math.floor(Math.random()*ORDER.length)]);}
+
+/* ---------- ユーティリティ ---------- */
+function shuffle(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------- ゲーム開始 ---------- */
+function startGame(key){
+  curGenre=key;
+  const pool=QUIZ[key].pool;
+  questions=shuffle(pool).slice(0,Math.min(TOTAL_Q,pool.length));
+  idx=0;score=0;correctCount=0;wrongList=[];timeLeft=START_TIME;
+  document.getElementById('hudScore').textContent='0';
+  showScreen('quiz');
+  startTimer();
+  renderQuestion();
+}
+
+/* ---------- タイマー ---------- */
+function startTimer(){
+  clearInterval(timerId);
+  updateTimeUI();
+  timerId=setInterval(()=>{
+    timeLeft--;
+    if(timeLeft<=0){timeLeft=0;updateTimeUI();endGame();return;}
+    updateTimeUI();
+  },1000);
+}
+function updateTimeUI(){
+  document.getElementById('hudTime').textContent=timeLeft;
+  const pct=Math.max(0,Math.min(100,(timeLeft/START_TIME)*100));
+  document.getElementById('timeFill').style.width=pct+'%';
+  const pill=document.getElementById('timePill');
+  if(timeLeft<=15)pill.classList.add('warn');else pill.classList.remove('warn');
+}
+
+/* ---------- 出題（タイプライター＋早押し） ---------- */
+function renderQuestion(){
+  answered=false;
+  const q=questions[idx];
+  isOX=(typeof q.ox==='boolean');
+  document.getElementById('qTag').textContent=QUIZ[curGenre].name;
+  document.getElementById('qType').textContent=isOX?'○×問題':'4択問題';
+  document.getElementById('progress').textContent=`第 ${idx+1} 問 / ${questions.length}`;
+
+  // 選択肢を隠し、回答ボタンを表示
+  const box=document.getElementById('choices');
+  box.classList.remove('show');box.className='choices';box.innerHTML='';
+  document.getElementById('buzzWrap').style.display='block';
+
+  // タイプライター開始
+  typeQuestion(q.q);
+}
+function typeQuestion(text){
+  clearTimeout(typingTimeout);
+  fullQText=text;
+  const el=document.getElementById('qText');
+  el.classList.remove('fade-out','done');
+  el.textContent='';
+  let i=0;
+  (function step(){
+    el.textContent=text.slice(0,i);
+    if(i<text.length){i++;typingTimeout=setTimeout(step,TYPING_SPEED);}
+    else{el.classList.add('done');}
+  })();
+}
+
+/* 「回答する！」→ タイプ停止 → 問題文フェードアウト → 選択肢表示 */
+function buzz(){
+  if(answered)return;
+  clearTimeout(typingTimeout);
+  const el=document.getElementById('qText');
+  el.classList.add('fade-out');
+  document.getElementById('buzzWrap').style.display='none';
+
+  buildChoices(questions[idx]);
+  setTimeout(()=>{
+    const box=document.getElementById('choices');
+    box.style.display='grid';
+    void box.offsetWidth;
+    box.classList.add('show');
+  },280);
+}
+function buildChoices(q){
+  const box=document.getElementById('choices');
+  box.innerHTML='';box.className='choices';
+  if(isOX){
+    box.classList.add('ox');
+    // ◯ → ✕ の並びを固定（偏り防止はプール側で均等化）
+    [['◯',true],['✕',false]].forEach(([mark,val])=>{
+      const b=document.createElement('button');
+      b.className='choice ox-mark';b.textContent=mark;
+      b.onclick=()=>pick(b,val===q.ox,q);
+      box.appendChild(b);
+    });
+  }else{
+    // {text,correct} を作りシャッフル（正解位置の偏り防止）
+    let opts=[{text:q.a,correct:true}].concat(q.w.map(w=>({text:w,correct:false})));
+    opts=shuffle(opts);
+    opts.forEach(o=>{
+      const b=document.createElement('button');
+      b.className='choice';b.textContent=o.text;
+      b.onclick=()=>pick(b,o.correct,q);
+      box.appendChild(b);
+    });
+  }
+}
+
+/* ---------- 解答処理 ---------- */
+function pick(btn,isCorrect,q){
+  if(answered)return;
+  answered=true;
+  clearInterval(timerId); // オーバーレイ閲覧中はタイマー停止
+
+  const buttons=document.querySelectorAll('#choices .choice');
+  buttons.forEach(b=>b.disabled=true);
+  const correctText=isOX?(q.ox?'◯（正しい）':'✕（誤り）'):q.a;
+
+  if(isCorrect){
+    score+=10;correctCount++;
+    timeLeft=Math.min(MAX_TIME,timeLeft+5);
+    btn.classList.add('correct');
+    document.getElementById('hudScore').textContent=score;
+    updateTimeUI();
+    showToast(true,'✅ 正解！','+10点　時間 +5秒　⏱');
+  }else{
+    timeLeft=Math.max(0,timeLeft-5);
+    btn.classList.add('wrong');
+    buttons.forEach(b=>{
+      if(isOX){ if((b.textContent==='◯')===q.ox)b.classList.add('correct'); }
+      else{ if(b.textContent===q.a)b.classList.add('correct'); }
+    });
+    updateTimeUI();
+    showToast(false,'❌ 不正解',`正解は「${isOX?(q.ox?'◯':'✕'):q.a}」（時間 −5秒）`);
+    wrongList.push({
+      q:q.q,
+      yours: isOX?(q.ox?'✕':'◯'):btn.textContent,
+      correct: correctText,
+      e:q.e||''
+    });
+  }
+
+  // 問題文を全文でフェードイン再表示
+  const el=document.getElementById('qText');
+  el.classList.remove('fade-out');
+  el.classList.add('done');
+  el.textContent=fullQText;
+
+  // 0.6秒後に正誤オーバーレイ
+  setTimeout(()=>showResultOverlay(isCorrect,q,correctText),600);
+}
+
+/* ---------- 正誤オーバーレイ ---------- */
+function showResultOverlay(isCorrect,q,correctText){
+  const ov=document.getElementById('resultOverlay');
+  const card=document.getElementById('roCard');
+  card.className='ro-card '+(isCorrect?'ok':'ng');
+  document.getElementById('roMark').textContent=isCorrect?'◯':'✕';
+  document.getElementById('roHead').textContent=isCorrect?'正解！':'残念…';
+  document.getElementById('roAns').innerHTML=`正解<b>${escapeHtml(correctText)}</b>`;
+  const ex=document.getElementById('roExplain');
+  if(q.e){ex.style.display='block';ex.innerHTML='💡 '+escapeHtml(q.e);}
+  else{ex.style.display='none';}
+  ov.classList.add('show');
+}
+
+/* 「次の問題へ」→ 押した瞬間にトーストを消す */
+function nextQuestion(){
+  hideToast();
+  document.getElementById('resultOverlay').classList.remove('show');
+  idx++;
+  if(idx>=questions.length || timeLeft<=0){
+    endGame();
+  }else{
+    startTimer();      // 停止していたタイマーを再開
+    renderQuestion();
+  }
+}
+
+/* ---------- トースト ---------- */
+function showToast(ok,big,small){
+  const t=document.getElementById('toast');
+  t.className='toast '+(ok?'ok':'ng');
+  document.getElementById('toastBig').textContent=big;
+  document.getElementById('toastSmall').textContent=small;
+  void t.offsetWidth;
+  t.classList.add('show');
+}
+function hideToast(){document.getElementById('toast').classList.remove('show');}
+
+/* ---------- 終了・結果 ---------- */
+function endGame(){
+  clearInterval(timerId);
+  clearTimeout(typingTimeout);
+  hideToast();
+  document.getElementById('resultOverlay').classList.remove('show');
+
+  const base=correctCount*10;
+  const bonus=timeLeft;
+  const total=base+bonus;
+  lastResult={genre:curGenre,total,base,bonus,correct:correctCount,saved:false};
+
+  document.getElementById('resGenre').textContent='【'+QUIZ[curGenre].name+'】';
+  document.getElementById('resTotal').textContent=total;
+  document.getElementById('resCorrect').textContent=correctCount;
+  document.getElementById('resBase').textContent=base;
+  document.getElementById('resBonus').textContent=bonus;
+
+  const badge=document.getElementById('resBadge');
+  let label,bg,col;
+  if(correctCount>=10){label='🎬 チャンネル登録者100万人級！';bg='linear-gradient(135deg,#ffce3a,#e0a91f)';col='#2a1f04';}
+  else if(correctCount>=8){label='⭐ バズり確実の実力者';bg='linear-gradient(135deg,#ff0033,#c20026)';col='#fff';}
+  else if(correctCount>=6){label='👍 なかなかの登録者数';bg='rgba(255,0,51,.18)';col='#ff6b86';}
+  else if(correctCount>=4){label='🔔 これから伸びる新人';bg='rgba(255,255,255,.1)';col='#ece6e9';}
+  else{label='📹 まずは初投稿から！';bg='rgba(255,255,255,.06)';col='#b3a9af';}
+  badge.textContent=label;badge.style.background=bg;badge.style.color=col;
+
+  document.getElementById('reviewBtn').style.display=wrongList.length?'block':'none';
+  document.getElementById('saveBtn').disabled=false;
+  document.getElementById('saveBtn').textContent='📥 ランキングに登録';
+
+  showScreen('result');
+}
+
+/* ---------- スコア保存（ローカル） ---------- */
+function loadRanking(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{};}
+  catch(e){return {};}
+}
+function saveScore(){
+  if(!lastResult||lastResult.saved)return;
+  let name=document.getElementById('playerName').value.trim();
+  if(!name)name='名無しの視聴者';
+  const data=loadRanking();
+  if(!data[lastResult.genre])data[lastResult.genre]=[];
+  const d=new Date();
+  const dateStr=`${d.getMonth()+1}/${d.getDate()}`;
+  data[lastResult.genre].push({name,score:lastResult.total,correct:lastResult.correct,date:dateStr});
+  data[lastResult.genre].sort((a,b)=>b.score-a.score);
+  data[lastResult.genre]=data[lastResult.genre].slice(0,50);
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}catch(e){}
+  lastResult.saved=true;
+  document.getElementById('saveBtn').textContent='✅ 登録しました';
+  document.getElementById('saveBtn').disabled=true;
+  setTimeout(()=>showRanking(lastResult.genre),500);
+}
+
+/* ---------- 復習 ---------- */
+function showReview(){reviewIdx=0;renderReview();showScreen('review');}
+function renderReview(){
+  const card=document.getElementById('reviewCard');
+  if(wrongList.length===0){
+    card.innerHTML=`<div class="perfect-msg">🎉<br>間違いはありませんでした！<br>お見事、YouTube博士！</div>`;
+    return;
+  }
+  const w=wrongList[reviewIdx];
+  card.innerHTML=`
+    <div class="review-head">
+      <span class="ttl">📖 間違えた問題</span>
+      <span class="count">${reviewIdx+1} / ${wrongList.length}</span>
+    </div>
+    <div class="review-q">${escapeHtml(w.q)}</div>
+    <div class="ans-block">
+      <div class="ans-line yours"><span class="lab">あなたの解答</span><span class="val">${escapeHtml(w.yours)}</span></div>
+      <div class="ans-line right"><span class="lab">正解</span><span class="val">${escapeHtml(w.correct)}</span></div>
+    </div>
+    ${w.e?`<div class="explain">💡 ${escapeHtml(w.e)}</div>`:''}
+    <div class="review-nav">
+      <button class="btn btn-ghost" onclick="prevReview()" ${reviewIdx===0?'disabled style=opacity:.4':''}>‹ 前へ</button>
+      <button class="btn btn-ghost" onclick="nextReview()" ${reviewIdx===wrongList.length-1?'disabled style=opacity:.4':''}>次へ ›</button>
+    </div>`;
+}
+function prevReview(){if(reviewIdx>0){reviewIdx--;renderReview();}}
+function nextReview(){if(reviewIdx<wrongList.length-1){reviewIdx++;renderReview();}}
+function backToResult(){showScreen('result');}
+
+/* ---------- ランキング画面 ---------- */
+let curRankTab=null;
+function showRanking(focusGenre){
+  buildRankTabs();
+  curRankTab=focusGenre||ORDER[0];
+  renderRankList();
+  showScreen('ranking');
+}
+function buildRankTabs(){
+  const tabs=document.getElementById('rankTabs');
+  tabs.innerHTML='';
+  ORDER.forEach(key=>{
+    const b=document.createElement('button');
+    b.className='tab';b.textContent=QUIZ[key].name;
+    b.dataset.key=key;
+    b.onclick=()=>{curRankTab=key;renderRankList();};
+    tabs.appendChild(b);
+  });
+}
+function renderRankList(){
+  document.querySelectorAll('#rankTabs .tab').forEach(t=>{
+    t.classList.toggle('active',t.dataset.key===curRankTab);
+  });
+  const data=loadRanking();
+  const list=document.getElementById('rankList');
+  const arr=(data[curRankTab]||[]).slice(0,10);
+  if(arr.length===0){
+    list.innerHTML=`<div class="rank-empty">まだ記録がありません。<br>「${QUIZ[curRankTab].name}」に挑戦してみましょう！</div>`;
+    return;
+  }
+  list.innerHTML='';
+  arr.forEach((r,i)=>{
+    const li=document.createElement('li');
+    if(i<3)li.classList.add('top'+(i+1));
+    const medal=['🥇','🥈','🥉'][i]||(i+1);
+    li.innerHTML=`<span class="pos">${medal}</span>
+      <span class="nm">${escapeHtml(r.name)}</span>
+      <span class="dt">${r.date||''}</span>
+      <span class="sc">${r.score}点</span>`;
+    list.appendChild(li);
+  });
+}
+function clearRanking(){
+  if(confirm('この端末に保存されたランキングをすべて消去します。よろしいですか？')){
+    try{localStorage.removeItem(STORAGE_KEY);}catch(e){}
+    renderRankList();
+  }
+}
+
+/* ---------- 画面遷移 ---------- */
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goTitle(){clearInterval(timerId);clearTimeout(typingTimeout);hideToast();document.getElementById('resultOverlay').classList.remove('show');showScreen('title');}
+function retrySame(){if(curGenre)startGame(curGenre);}
+function quitGame(){
+  if(confirm('クイズをやめてトップに戻りますか？（このプレイのスコアは記録されません）')){
+    clearInterval(timerId);clearTimeout(typingTimeout);hideToast();
+    document.getElementById('resultOverlay').classList.remove('show');
+    showScreen('title');
+  }
+}
+
+/* ---------- canvas 背景（動的リサイズ） ---------- */
+const canvas=document.getElementById('bgCanvas');
+const ctx=canvas.getContext('2d');
+const GLYPHS='▶👍🔔📺🎬⭐💰🔴📹'.split('').concat(['再生','登録','配信']);
+const NEON=['255,0,51','255,206,58','255,107,134'];
+let drops=[],dpr=1;
+function resizeCanvas(){
+  dpr=window.devicePixelRatio||1;
+  canvas.width=Math.floor(window.innerWidth*dpr);
+  canvas.height=Math.floor(window.innerHeight*dpr);
+  canvas.style.width=window.innerWidth+'px';
+  canvas.style.height=window.innerHeight+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count=Math.max(12,Math.floor(window.innerWidth/40));
+  drops=[];
+  for(let i=0;i<count;i++){
+    drops.push({
+      x:Math.random()*window.innerWidth,
+      y:Math.random()*window.innerHeight,
+      size:14+Math.random()*22,
+      spd:.15+Math.random()*.5,
+      ch:GLYPHS[Math.floor(Math.random()*GLYPHS.length)],
+      col:NEON[Math.floor(Math.random()*NEON.length)],
+      a:.05+Math.random()*.12
+    });
+  }
+}
+function drawBg(){
+  ctx.clearRect(0,0,window.innerWidth,window.innerHeight);
+  drops.forEach(d=>{
+    ctx.font=`${d.size}px 'Noto Sans JP', sans-serif`;
+    ctx.fillStyle=`rgba(${d.col},${d.a})`;
+    ctx.shadowColor=`rgba(${d.col},${d.a*2})`;
+    ctx.shadowBlur=10;
+    ctx.fillText(d.ch,d.x,d.y);
+    ctx.shadowBlur=0;
+    d.y+=d.spd;
+    if(d.y>window.innerHeight+d.size){
+      d.y=-d.size;d.x=Math.random()*window.innerWidth;
+      d.ch=GLYPHS[Math.floor(Math.random()*GLYPHS.length)];
+      d.col=NEON[Math.floor(Math.random()*NEON.length)];
+    }
+  });
+  requestAnimationFrame(drawBg);
+}
+let resizeTO;
+window.addEventListener('resize',()=>{clearTimeout(resizeTO);resizeTO=setTimeout(resizeCanvas,120);});
+window.addEventListener('orientationchange',()=>setTimeout(resizeCanvas,200));
+
+/* ---------- 起動 ---------- */
+buildGenreCards();
+resizeCanvas();
+drawBg();
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
+</script>
+</body>
+</html>
